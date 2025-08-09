@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 
 const App = () => {
   // State to manage the open/closed state of the mobile menu
@@ -32,6 +32,21 @@ const App = () => {
     '/image-product-3-thumbnail.jpg',
     '/image-product-4-thumbnail.jpg',
   ];
+
+  // This useEffect hook handles the body overflow by adding a CSS class.
+  // We're now also using overscroll-behavior-y: contain to ensure a robust fix
+  // for mobile devices.
+  useEffect(() => {
+    if (isMenuOpen || isCartDropdownOpen || isLightboxOpen) {
+      document.body.classList.add('overflow-hidden');
+    } else {
+      document.body.classList.remove('overflow-hidden');
+    }
+    // Cleanup function to ensure the class is removed when the component unmounts
+    return () => {
+      document.body.classList.remove('overflow-hidden');
+    };
+  }, [isMenuOpen, isCartDropdownOpen, isLightboxOpen]);
 
   // Function to handle moving to the previous image
   const handlePrevious = () => {
@@ -77,7 +92,7 @@ const App = () => {
   
   // Function to increment the quantity, not exceeding 1
   const handleIncrement = () => {
-    setItemQuantity((prevQuantity) => (prevQuantity < 10 ? prevQuantity + 1 : prevQuantity));
+    setItemQuantity((prevQuantity) => (prevQuantity < 1 ? prevQuantity + 1 : prevQuantity));
   };
   
   // Function to decrement the quantity, not going below 0
@@ -96,7 +111,22 @@ const App = () => {
   };
 
   return (
-    <div>
+    <div className='font-inter'>
+      {/* CSS to import the Inter font and apply it globally */}
+      <style>
+        {`
+          @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+          .font-inter {
+            font-family: 'Inter', sans-serif;
+          }
+          /* This class is applied to the body element via the useEffect hook */
+          body.overflow-hidden {
+            overflow: hidden;
+            overscroll-behavior-y: contain;
+          }
+        `}
+      </style>
+      
       {/* The main navigation container. */}
       <nav className='bg-white py-6 px-4 md:px-20 flex justify-between items-center border-b border-gray-200'>
 
@@ -150,50 +180,62 @@ const App = () => {
           <a href="/Avatar" className="text-blue-500 hover:text-orange">
             <img src="/image-avatar.png" alt="AVATAR" className='h-8 w-8 rounded-full border-2 border-transparent hover:border-orange-500 transition-colors duration-300' />
           </a>
-          
-          {/* Cart Dropdown */}
-          {isCartDropdownOpen && (
-            <div className="absolute right-0 top-full mt-8 w-80 bg-white rounded-lg shadow-2xl z-50">
-              <h3 className="font-bold text-gray-800 p-4 border-b">Cart</h3>
-              <div className="p-4">
-                {cartItems.length === 0 ? (
-                  <p className="text-gray-500 text-center py-8">Your cart is empty.</p>
-                ) : (
-                  <>
-                    <div className="space-y-4">
-                      {cartItems.map((item, index) => (
-                        <div key={index} className="flex items-center space-x-4">
-                          <img src={item.image} alt={item.name} className="w-12 h-12 rounded-md" />
-                          <div className="flex-grow">
-                            <p className="text-gray-600">{item.name}</p>
-                            <p className="text-gray-500">
-                              ${item.price.toFixed(2)} x {item.quantity} 
-                              <span className="font-bold text-gray-800"> ${ (item.price * item.quantity).toFixed(2) }</span>
-                            </p>
-                          </div>
-                          <button onClick={() => handleRemoveFromCart(item.name)} className="text-gray-400 hover:text-gray-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="mt-4 flex justify-between items-center text-lg font-bold">
-                      <span>Total:</span>
-                      <span>${calculateTotal()}</span>
-                    </div>
-                    <button className="mt-4 w-full bg-orange-500 text-white font-bold py-3 rounded-lg hover:bg-orange-600 transition-colors duration-300">
-                      Checkout
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-
         </div>
       </nav>
+
+      {/* Cart Dropdown and Overlay */}
+      {isCartDropdownOpen && (
+        <>
+          {/* Click-away overlay to close the cart */}
+          <div className="fixed inset-0 z-40" onClick={() => setIsCartDropdownOpen(false)}></div>
+          
+          {/* The cart dropdown itself */}
+          <div className="absolute right-4 md:right-20 top-20 mt-2 w-80 bg-white rounded-lg shadow-2xl z-50">
+            <div className="flex justify-between items-center p-4 border-b">
+              <h3 className="font-bold text-gray-800">Cart</h3>
+              <button onClick={() => setIsCartDropdownOpen(false)} className="text-gray-400 hover:text-gray-600">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-4">
+              {cartItems.length === 0 ? (
+                <p className="text-gray-500 text-center py-8">Your cart is empty.</p>
+              ) : (
+                <>
+                  <div className="space-y-4">
+                    {cartItems.map((item, index) => (
+                      <div key={index} className="flex items-center space-x-4">
+                        <img src={item.image} alt={item.name} className="w-12 h-12 rounded-md" />
+                        <div className="flex-grow">
+                          <p className="text-gray-600">{item.name}</p>
+                          <p className="text-gray-500">
+                            ${item.price.toFixed(2)} x {item.quantity} 
+                            <span className="font-bold text-gray-800"> ${ (item.price * item.quantity).toFixed(2) }</span>
+                          </p>
+                        </div>
+                        <button onClick={() => handleRemoveFromCart(item.name)} className="text-gray-400 hover:text-gray-600">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 flex justify-between items-center text-lg font-bold">
+                    <span>Total:</span>
+                    <span>${calculateTotal()}</span>
+                  </div>
+                  <button className="mt-4 w-full bg-orange-500 text-white font-bold py-3 rounded-lg hover:bg-orange-600 transition-colors duration-300">
+                    Checkout
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Main Content Section */}
       <main className="container mx-auto mt-16 p-4">
