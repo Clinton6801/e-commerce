@@ -77,7 +77,7 @@ const App = () => {
   
   // Function to increment the quantity, not exceeding 1
   const handleIncrement = () => {
-    setItemQuantity((prevQuantity) => (prevQuantity < 1 ? prevQuantity + 1 : prevQuantity));
+    setItemQuantity((prevQuantity) => (prevQuantity < 10 ? prevQuantity + 1 : prevQuantity));
   };
   
   // Function to decrement the quantity, not going below 0
